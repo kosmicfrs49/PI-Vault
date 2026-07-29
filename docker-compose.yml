@@ -1,0 +1,24 @@
+services:
+  pivault:
+    build: .
+    container_name: pivault
+    ports:
+      # Bind to a single network interface so the service isn't reachable
+      # from your whole LAN/WAN — e.g. your Tailscale IP. Defaults to
+      # 127.0.0.1 (this machine only) if BIND_HOST isn't set. Configure via
+      # a .env file next to this compose file (see .env.example).
+      - "${BIND_HOST:-127.0.0.1}:4001:4001"
+    volumes:
+      # Persist admin config + JWT secret + shares registry across restarts.
+      - pivault_data:/data
+      # The filesystem the admin can pick "shares" from, mounted at
+      # ADMIN_BROWSE_ROOT inside the container. Point HOST_SHARE_ROOT at
+      # whatever directory you want browsable (e.g. your home directory).
+      - ${HOST_SHARE_ROOT:-./shared}:${ADMIN_BROWSE_ROOT:-/mnt/shared}:rw
+    environment:
+      - TZ=Europe/Athens
+      - ADMIN_BROWSE_ROOT=${ADMIN_BROWSE_ROOT:-/mnt/shared}
+    restart: unless-stopped
+
+volumes:
+  pivault_data:
