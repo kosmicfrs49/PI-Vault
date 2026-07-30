@@ -1,0 +1,49 @@
+{
+  "name": "pivault-sync-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./out/main/index.cjs",
+  "description": "Two-way sync client for Pi Vault",
+  "author": "Pi Vault",
+  "scripts": {
+    "build": "tsc",
+    "dev": "node scripts/run.mjs electron-vite dev",
+    "build:app": "electron-vite build",
+    "start": "node scripts/run.mjs electron-vite preview",
+    "dist": "npm run build:app && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "site.error405.pivaultsync",
+    "productName": "Pi Vault Sync",
+    "directories": { "output": "release" },
+    "files": ["out/**/*", "assets/**/*", "package.json"],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "dependencies": {
+    "chokidar": "^5.0.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.7.0",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
+    "electron-vite": "^5.0.0",
+    "playwright": "^1.62.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
