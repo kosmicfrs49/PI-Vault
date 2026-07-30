@@ -24,6 +24,8 @@ const api = {
   ): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke("pairs:add", shareId, shareName, localFolderPath, syncIntervalSec),
   removePair: (pairId: string): Promise<void> => ipcRenderer.invoke("pairs:remove", pairId),
+  setPairInterval: (pairId: string, syncIntervalSec: number): Promise<void> =>
+    ipcRenderer.invoke("pairs:setInterval", pairId, syncIntervalSec),
   pausePair: (pairId: string): Promise<void> => ipcRenderer.invoke("pairs:pause", pairId),
   resumePair: (pairId: string): Promise<void> => ipcRenderer.invoke("pairs:resume", pairId),
   syncPairNow: (pairId: string): Promise<void> => ipcRenderer.invoke("pairs:syncNow", pairId),

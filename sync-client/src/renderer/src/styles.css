@@ -50,6 +50,20 @@ input {
   width: 100%;
 }
 
+select {
+  font: inherit;
+  font-size: 0.9em;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+select:hover {
+  border-color: var(--accent);
+}
+
 .boot {
   display: grid;
   place-items: center;

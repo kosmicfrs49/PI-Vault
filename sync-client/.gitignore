@@ -4,3 +4,4 @@ out
 release
 *.png
 !assets/tray.png
+!assets/logo-source.png

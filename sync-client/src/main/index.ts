@@ -5,10 +5,19 @@ import { fileURLToPath } from "url";
 import fsp from "fs/promises";
 import { ApiClient } from "./apiClient.js";
 import { SyncLoop } from "./watcher.js";
-import { loadConfig, saveConfig, loadToken, saveToken, manifestPathFor, clearSession, addPair, removePair } from "./config.js";
+import { loadConfig, saveConfig, loadToken, saveToken, manifestPathFor, clearSession, addPair, removePair, updatePairInterval } from "./config.js";
 import type { AppConfig, SyncPairConfig, SyncState, SyncStatusUpdate } from "../shared/types.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/** Only one instance may run: two sync engines on the same manifests would race and could
+ *  lose data, and a stale instance holding the exe open makes the installer fail/retry. */
+const gotInstanceLock = app.requestSingleInstanceLock();
+if (!gotInstanceLock) app.quit();
+
+/** Set only by the launch-at-login entry, so an auto-start boots quietly into the tray while
+ *  a launch the user (or the installer) triggered always shows the window. */
+const startedHidden = process.argv.includes("--hidden");
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -78,6 +87,12 @@ function createWindow(): BrowserWindow {
       e.preventDefault();
       win.hide();
     }
+  });
+  // A Windows shutdown/logoff must not be blocked by the hide-on-close behaviour above,
+  // otherwise the process lingers and keeps the exe locked against an installer replacing it.
+  win.on("session-end", () => {
+    appQuitting = true;
+    app.quit();
   });
   if (process.env.ELECTRON_RENDERER_URL) {
     win.loadURL(process.env.ELECTRON_RENDERER_URL);
@@ -233,6 +248,18 @@ ipcMain.handle("pairs:remove", async (_e, pairId: string) => {
   pushStatuses();
 });
 
+ipcMain.handle("pairs:setInterval", async (_e, pairId: string, syncIntervalSec: number) => {
+  if (!session) return;
+  session.config = await updatePairInterval(session.config, pairId, syncIntervalSec);
+  const pair = session.config.pairs.find((p) => p.id === pairId);
+  if (!pair) return;
+  const wasPaused = loops.get(pairId)?.isPaused() ?? false;
+  await stopPair(pairId);
+  startPair(pair);
+  if (wasPaused) loops.get(pairId)?.pause();
+  pushStatuses();
+});
+
 ipcMain.handle("pairs:pause", (_e, pairId: string) => {
   loops.get(pairId)?.pause();
   const s = statuses.get(pairId);
@@ -265,7 +292,7 @@ ipcMain.handle("setup:folderInfo", async (_e, folderPath: string) => {
 
 ipcMain.handle("settings:getLaunchAtLogin", () => app.getLoginItemSettings().openAtLogin);
 ipcMain.handle("settings:setLaunchAtLogin", async (_e, enabled: boolean) => {
-  app.setLoginItemSettings({ openAtLogin: enabled });
+  app.setLoginItemSettings({ openAtLogin: enabled, args: ["--hidden"] });
   if (session) {
     session.config = { ...session.config, launchAtLogin: enabled };
     await saveConfig(session.config);
@@ -274,7 +301,15 @@ ipcMain.handle("settings:setLaunchAtLogin", async (_e, enabled: boolean) => {
 
 // --- App lifecycle ---
 
+app.on("second-instance", () => {
+  mainWindow?.show();
+  mainWindow?.focus();
+});
+
 app.whenReady().then(async () => {
+  if (!gotInstanceLock) return; // another instance owns the tray icon and the sync loops
+  app.setAppUserModelId("site.error405.pivaultsync");
+
   mainWindow = createWindow();
   createTray();
 
@@ -286,10 +321,10 @@ app.whenReady().then(async () => {
     session = { client, config: cfg };
     for (const pair of cfg.pairs) startPair(pair);
     pushStatuses();
-    if (cfg.pairs.length === 0) mainWindow.show(); // logged in but nothing set up yet
-  } else {
-    mainWindow.show(); // first run — show login
   }
+  // Auto-start at login goes straight to the tray; any other launch shows the window, so
+  // starting the app never looks like nothing happened.
+  if (!startedHidden) mainWindow.show();
 });
 
 app.on("window-all-closed", () => {

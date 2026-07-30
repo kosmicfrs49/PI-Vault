@@ -1,11 +1,22 @@
 import { useEffect, useState, useCallback } from "react";
 import type { PairStatus, Share, SyncStatusUpdate } from "../../shared/types";
 
+const INTERVAL_OPTIONS: Array<[number, string]> = [
+  [15, "15 δευτερόλεπτα"],
+  [30, "30 δευτερόλεπτα"],
+  [60, "1 λεπτό"],
+  [300, "5 λεπτά"],
+  [900, "15 λεπτά"],
+  [1800, "30 λεπτά"],
+  [3600, "1 ώρα"],
+];
+
 export default function SharesScreen({ onSettings }: { onSettings: () => void }) {
   const [shares, setShares] = useState<Share[]>([]);
   const [pairs, setPairs] = useState<PairStatus[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [addingShareId, setAddingShareId] = useState<string | null>(null);
+  const [intervalChoice, setIntervalChoice] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     try {
@@ -39,7 +50,8 @@ export default function SharesScreen({ onSettings }: { onSettings: () => void })
         );
         if (!ok) return;
       }
-      const r = await window.pivault.addPair(share.id, share.name, folder, 60);
+      const intervalSec = intervalChoice[share.id] ?? 60;
+      const r = await window.pivault.addPair(share.id, share.name, folder, intervalSec);
       if (!r.ok) throw new Error(r.error || "add failed");
       await load();
     } catch (e) {
@@ -47,6 +59,12 @@ export default function SharesScreen({ onSettings }: { onSettings: () => void })
     } finally {
       setAddingShareId(null);
     }
+  }
+
+  async function changeInterval(p: PairStatus, intervalSec: number) {
+    setIntervalChoice((prev) => ({ ...prev, [p.pair.shareId]: intervalSec }));
+    await window.pivault.setPairInterval(p.pair.id, intervalSec);
+    await load();
   }
 
   async function removeSync(p: PairStatus) {
@@ -84,6 +102,21 @@ export default function SharesScreen({ onSettings }: { onSettings: () => void })
                 {p?.status.state === "error" && <div className="err">{p.status.lastError}</div>}
               </div>
               <div className="share-row__actions">
+                <select
+                  aria-label="Συχνότητα ελέγχου"
+                  value={p ? p.pair.syncIntervalSec : intervalChoice[share.id] ?? 60}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    if (p) void changeInterval(p, v);
+                    else setIntervalChoice((prev) => ({ ...prev, [share.id]: v }));
+                  }}
+                >
+                  {INTERVAL_OPTIONS.map(([sec, label]) => (
+                    <option key={sec} value={sec}>
+                      κάθε {label}
+                    </option>
+                  ))}
+                </select>
                 {!p && (
                   <button disabled={addingShareId === share.id} onClick={() => addSync(share)}>
                     {addingShareId === share.id ? "…" : "+ Προσθήκη sync"}

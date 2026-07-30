@@ -70,3 +70,9 @@ export async function removePair(cfg: AppConfig, pairId: string): Promise<AppCon
   await fsp.rm(manifestPathFor(pairId), { force: true });
   return next;
 }
+
+export async function updatePairInterval(cfg: AppConfig, pairId: string, syncIntervalSec: number): Promise<AppConfig> {
+  const next = { ...cfg, pairs: cfg.pairs.map((p) => (p.id === pairId ? { ...p, syncIntervalSec } : p)) };
+  await saveConfig(next);
+  return next;
+}

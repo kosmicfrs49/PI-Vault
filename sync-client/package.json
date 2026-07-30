@@ -16,8 +16,14 @@
   "build": {
     "appId": "site.error405.pivaultsync",
     "productName": "Pi Vault Sync",
-    "directories": { "output": "release" },
-    "files": ["out/**/*", "assets/**/*", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico"
@@ -26,7 +32,9 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
     }
   },
   "dependencies": {
@@ -43,6 +51,8 @@
     "electron-builder": "^26.15.3",
     "electron-vite": "^5.0.0",
     "playwright": "^1.62.0",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.3",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }
